@@ -1,0 +1,137 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidActivityList(activities) {
+      return activities is list
+        && activities.size() <= 10
+        && (activities.size() == 0 || (activities[0] is string && activities[0].size() <= 60));
+    }
+
+    function isValidUserPreference(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'selectedCityId',
+          'householdType',
+          'childrenGroup',
+          'commuteMethod',
+          'plannedActivities',
+          'alertEnabled',
+          'aqiThreshold',
+          'sensitiveKids',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'selectedCityId',
+          'householdType',
+          'childrenGroup',
+          'commuteMethod',
+          'plannedActivities',
+          'alertEnabled',
+          'aqiThreshold',
+          'sensitiveKids',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.selectedCityId is string
+        && data.selectedCityId.size() >= 2
+        && data.selectedCityId.size() <= 64
+        && data.selectedCityId.matches('^[a-z0-9-]+$')
+        && data.householdType is string
+        && data.householdType.size() >= 3
+        && data.householdType.size() <= 80
+        && data.householdType in [
+          'Nuclear Family with Children',
+          'Joint Family (Kids & Seniors)',
+          'Working Couple',
+          'Senior Citizen Household'
+        ]
+        && data.childrenGroup is string
+        && data.childrenGroup.size() >= 3
+        && data.childrenGroup.size() <= 40
+        && data.childrenGroup in [
+          'None',
+          'Toddlers (0-5 yrs)',
+          'School-age (6-14 yrs)',
+          'Teens (15-18 yrs)'
+        ]
+        && data.commuteMethod is string
+        && data.commuteMethod.size() >= 3
+        && data.commuteMethod.size() <= 50
+        && data.commuteMethod in [
+          'Metro / Public Transit',
+          'Private Car (AC)',
+          'Two-Wheeler',
+          'Auto-Rickshaw',
+          'Walk / Cycle'
+        ]
+        && isValidActivityList(data.plannedActivities)
+        && data.alertEnabled is bool
+        && data.aqiThreshold is int
+        && data.aqiThreshold >= 50
+        && data.aqiThreshold <= 400
+        && data.sensitiveKids is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /userPreferences/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPreference(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPreference(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'selectedCityId',
+          'householdType',
+          'childrenGroup',
+          'commuteMethod',
+          'plannedActivities',
+          'alertEnabled',
+          'aqiThreshold',
+          'sensitiveKids',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+  }
+}

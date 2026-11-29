@@ -1,0 +1,106 @@
+{
+  "entities": {
+    "UserPreference": {
+      "title": "UserPreference",
+      "description": "Saved family air quality preferences, city selection, household routine profile, and in-app alert thresholds.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this preference document.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "selectedCityId": {
+          "type": "string",
+          "description": "Identifier of the selected Indian city.",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "householdType": {
+          "type": "string",
+          "description": "Household composition preset.",
+          "enum": [
+            "Nuclear Family with Children",
+            "Joint Family (Kids & Seniors)",
+            "Working Couple",
+            "Senior Citizen Household"
+          ],
+          "maxLength": 80
+        },
+        "childrenGroup": {
+          "type": "string",
+          "description": "Age bracket of children in household.",
+          "enum": [
+            "None",
+            "Toddlers (0-5 yrs)",
+            "School-age (6-14 yrs)",
+            "Teens (15-18 yrs)"
+          ],
+          "maxLength": 40
+        },
+        "commuteMethod": {
+          "type": "string",
+          "description": "Primary family commute mode.",
+          "enum": [
+            "Metro / Public Transit",
+            "Private Car (AC)",
+            "Two-Wheeler",
+            "Auto-Rickshaw",
+            "Walk / Cycle"
+          ],
+          "maxLength": 50
+        },
+        "plannedActivities": {
+          "type": "array",
+          "description": "Bounded list (max 10) of outdoor activities planned by the family."
+        },
+        "alertEnabled": {
+          "type": "boolean",
+          "description": "Whether in-app exposure alert banners are enabled."
+        },
+        "aqiThreshold": {
+          "type": "integer",
+          "description": "AQI threshold (50-400) triggering in-app family alerts."
+        },
+        "sensitiveKids": {
+          "type": "boolean",
+          "description": "Whether to show an earlier caution banner (-50 AQI) for children."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when preferences were first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last preference update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "selectedCityId",
+        "householdType",
+        "childrenGroup",
+        "commuteMethod",
+        "plannedActivities",
+        "alertEnabled",
+        "aqiThreshold",
+        "sensitiveKids",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/userPreferences/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserPreference"
+      },
+      "description": "Per-user family air quality profile, city selection, and in-app alert configuration."
+    }
+  }
+}

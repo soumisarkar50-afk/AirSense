@@ -1,0 +1,6 @@
+{
+  "name": "AirAware – Urban Air Quality Assistant",
+  "description": "Help urban Indian families understand air pollution, view air quality heatmaps, ask Gemini AI, plan daily routines, simulate green commutes, and configure exposure alerts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
